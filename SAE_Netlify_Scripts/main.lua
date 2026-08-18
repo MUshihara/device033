@@ -15,59 +15,24 @@ local FILES = {
 }
 
 local function loadModule(fileName)
-    local url =
-        BASE_URL
-        .. "/"
-        .. fileName
-        .. "?t="
-        .. tostring(os.time())
+    local url = BASE_URL .. "/" .. fileName .. "?t=" .. tostring(os.time())
+    print("[SAE GITHUB LOADER] Fetching:", fileName)
 
-    print(
-        "[SAE GITHUB LOADER] Fetching:",
-        fileName
-    )
+    local ok, result = pcall(function()
+        local source = game:HttpGet(url)
+        assert(type(source) == "string" and source:match("%S"), "empty response")
 
-    local ok,
-        result =
-        pcall(function()
-            local source =
-                game:HttpGet(url)
-
-            assert(
-                type(source) == "string"
-                    and source:match("%S"),
-                "empty response"
-            )
-
-            local fn,
-                compileErr =
-                loadstring(source)
-
-            assert(
-                fn,
-                "compile error: "
-                    .. tostring(compileErr)
-            )
-
-            return fn()
-        end)
+        local fn, compileErr = loadstring(source)
+        assert(fn, "compile error: " .. tostring(compileErr))
+        return fn()
+    end)
 
     if not ok then
-        warn(
-            "[SAE GITHUB LOADER] "
-            .. fileName
-            .. " FAILED: "
-            .. tostring(result)
-        )
-
+        warn("[SAE GITHUB LOADER] " .. fileName .. " FAILED: " .. tostring(result))
         return false
     end
 
-    print(
-        "[SAE GITHUB LOADER] Loaded:",
-        fileName
-    )
-
+    print("[SAE GITHUB LOADER] Loaded:", fileName)
     return true
 end
 
@@ -75,21 +40,13 @@ if not game:IsLoaded() then
     game.Loaded:Wait()
 end
 
-print(
-    "[SAE GITHUB LOADER] Starting | modules:",
-    #FILES
-)
+print("[SAE GITHUB LOADER] Starting | modules:", #FILES)
 
-for index,
-    fileName in ipairs(FILES)
-do
+for index, fileName in ipairs(FILES) do
     loadModule(fileName)
-
     if index < #FILES then
         task.wait(LOAD_DELAY)
     end
 end
 
-print(
-    "[SAE GITHUB LOADER] All scripts finished loading."
-)
+print("[SAE GITHUB LOADER] All scripts finished loading.")
