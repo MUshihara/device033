@@ -1,0 +1,154 @@
+name: Bootstrap device033 copy
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/bootstrap-copy.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  copy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Copy device022 modules
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p SAE_Netlify_Scripts
+          BASE="https://raw.githubusercontent.com/MUshihara/device022/main/SAE_Netlify_Scripts"
+          for f in README.txt optimizer.lua autosell.lua autohatch.lua autosteal.lua autorejoin.lua; do
+            curl -fsSL --retry 3 --retry-delay 1 "$BASE/$f" -o "SAE_Netlify_Scripts/$f"
+          done
+
+      - name: Replace autorejoin username batch
+        shell: bash
+        run: |
+          python3 - <<'PYCODE'
+          from pathlib import Path
+          import re
+
+          path = Path("SAE_Netlify_Scripts/autorejoin.lua")
+          source = path.read_text(encoding="utf-8")
+          usernames = ["keikoharaes", "glas_rayim", "rayidarkes", "hami_muroyXD", "alicezainil", "rayityone", "kenpachicy", "yozarines", "avastonx", "aizenkeiy", "halehayavXO", "FirexSCelestialy", "SlimeixCyberF42", "XzCrimsonALLion5zX19", "XzFlickgvPrism6zX49", "NightP7Chas3l1998", "StrikerOBWarden51991", "EchoBlade3xPhoenixKx", "Lyndan98248inv", "Jarnor63572bolf", "Marlin90214riyg", "Hovran83657yqc", "Xelthar54467wlzg", "Aedron48912uuv", "Zarnak98653lldx", "Faelan86494dzv", "Ythor49248mgu", "Doranx18639nvz", "Ythron72429ldq", "Fervon87200bry", "Xilorn85493ssgp", "Baldron53277jrq", "Qualdon14928xley", "Moroth20887tvbu", "Aedrik76124zelm", "Dariok21534jwr", "Ralyth39136jpfs", "Eldrin21790qiev", "Ythir90173pps", "Ithryn13782fqw", "Nayron15820yayt", "Orinor43587wny", "Warin94711ivt", "Selvar34166mxio", "Nivorn30091jmw", "Wernon56922mbw", "Thoran89132junc", "Worlin95269gian", "Mordik89176ngt", "Roslan37395unm", "Quiron44165qit", "Vavron81019jzu", "Cyllian52859kghq", "Eldrin75047wkg", "Tervik52784gasw", "Jortan73187twpa", "Fenron59838xmrf", "Mernox85274rsb", "Brenkar60618kpfu", "Rilvan30121hvua", "Yandor47258zqtg", "Glyvorn17287gyo", "Wolven54350jjt", "Brethon62951qiy", "Uthron51855hdv", "Cyris16877kho", "Lamron92957ali", "Darion84151vqwz", "Varyth34392vjn", "Jalron88342wih", "Haverin16534sntt", "Galdon88829cuw", "WardenplBuilderp1990", "Snare4ERaven6", "CelestialpTGlitchtTE", "Xz_ChaosdAShadeSAThu", "RiderylEch0XT1995", "Xz_DeltaJ6BearL6Echo", "ZapE1Drift41Primal20", "EliH3roCraz32018", "SwitchGfDriftb29", "DarkMSViralL1998", "cb2800keyg205", "cb2800keyg211", "Darvin52836dofi", "Wylind83881ymwt", "Jornan85963hwg", "Xz_ThunderAECelestia", "Magicl0Run3o", "XzDriftUWStormyfWSli", "TurbouRNinjau199938", "FoxkVSaber016", "ViralQ7StealthB7Pixe", "NightRfCraze31992", "MinerdPZeroAPRaven20", "InfernocKChillm1999", "Xz_B3astvvL3g3nd2vPr", "CookieQOHyperi2002", "Fire2tDuckH", "Blitz3gDragonggAshen", "Moon5lGoldenHlCircui", "Blad3FQD3ltaY199541", "Thund3rSJZ3roi18", "XzGalaxyjGStormydzX1", "XzCraft0MShadeyzX", "Run305Snar321997", "PixelvNCraze1NShadow", "XzStormChaserPgRogue"]
+
+          block = "local CONFIG_USERNAMES = {\n" + "".join(
+              f'        "{name}",\n' for name in usernames
+          ) + "    }"
+
+          pattern = re.compile(
+              r"local CONFIG_USERNAMES\s*=\s*\{.*?\n\s*\}",
+              re.S,
+          )
+          source, count = pattern.subn(block, source, count=1)
+          if count != 1:
+              raise SystemExit("CONFIG_USERNAMES block was not replaced exactly once")
+
+          path.write_text(source, encoding="utf-8")
+          print("autorejoin usernames:", len(usernames))
+          print("first:", usernames[0], "last:", usernames[-1])
+          PYCODE
+
+      - name: Write device033 main and loader
+        shell: bash
+        run: |
+          cat > SAE_Netlify_Scripts/main.lua <<'LUA_MAIN'
+          -- SAE GITHUB MASTER LOADER
+          -- Repository: MUshihara/device033
+
+          local BASE_URL =
+              "https://raw.githubusercontent.com/MUshihara/device033/main/SAE_Netlify_Scripts"
+
+          local LOAD_DELAY = 3
+
+          local FILES = {
+              "optimizer.lua",
+              "autosell.lua",
+              "autohatch.lua",
+              "autosteal.lua",
+              "autorejoin.lua",
+          }
+
+          local function loadModule(fileName)
+              local url = BASE_URL .. "/" .. fileName .. "?t=" .. tostring(os.time())
+              print("[SAE GITHUB LOADER] Fetching:", fileName)
+
+              local ok, result = pcall(function()
+                  local source = game:HttpGet(url)
+                  assert(type(source) == "string" and source:match("%S"), "empty response")
+
+                  local fn, compileErr = loadstring(source)
+                  assert(fn, "compile error: " .. tostring(compileErr))
+                  return fn()
+              end)
+
+              if not ok then
+                  warn("[SAE GITHUB LOADER] " .. fileName .. " FAILED: " .. tostring(result))
+                  return false
+              end
+
+              print("[SAE GITHUB LOADER] Loaded:", fileName)
+              return true
+          end
+
+          if not game:IsLoaded() then
+              game.Loaded:Wait()
+          end
+
+          print("[SAE GITHUB LOADER] Starting | modules:", #FILES)
+
+          for index, fileName in ipairs(FILES) do
+              loadModule(fileName)
+              if index < #FILES then
+                  task.wait(LOAD_DELAY)
+              end
+          end
+
+          print("[SAE GITHUB LOADER] All scripts finished loading.")
+          LUA_MAIN
+
+          cat > SAE_Netlify_Scripts/loader.lua <<'LUA_LOADER'
+          -- SAE device033 starter loader
+
+          task.wait(2)
+
+          loadstring(game:HttpGet(
+              "https://raw.githubusercontent.com/MUshihara/device033/main/SAE_Netlify_Scripts/main.lua?t="
+              .. tostring(os.time())
+          ))()
+          LUA_LOADER
+
+      - name: Validate copy
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s SAE_Netlify_Scripts/optimizer.lua
+          test -s SAE_Netlify_Scripts/autosell.lua
+          test -s SAE_Netlify_Scripts/autohatch.lua
+          test -s SAE_Netlify_Scripts/autosteal.lua
+          test -s SAE_Netlify_Scripts/autorejoin.lua
+          test -s SAE_Netlify_Scripts/main.lua
+          test -s SAE_Netlify_Scripts/loader.lua
+          grep -q '"keikoharaes"' SAE_Netlify_Scripts/autorejoin.lua
+          grep -q 'SERVER_FULL_RETRY_DELAY = 10.0' SAE_Netlify_Scripts/autorejoin.lua
+          grep -q 'MUshihara/device033' SAE_Netlify_Scripts/main.lua
+          grep -q 'MUshihara/device033' SAE_Netlify_Scripts/loader.lua
+
+      - name: Commit copied repository files
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add SAE_Netlify_Scripts
+          if git diff --cached --quiet; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git commit -m "Copy device022 scripts into device033"
+          git push
